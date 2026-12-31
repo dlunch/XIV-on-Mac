@@ -64,7 +64,6 @@
 		50511EC72770E085003A1E9F /* InstallerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50511EC62770E085003A1E9F /* InstallerView.swift */; };
 		50511EC92770E087003A1E9F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 50511EC82770E087003A1E9F /* Assets.xcassets */; };
 		505C0D9B277333920008A344 /* Util.swift in Sources */ = {isa = PBXBuildFile; fileRef = 505C0D9A277333920008A344 /* Util.swift */; };
-		50692C8927B3D13700945593 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 50692C8827B3D13700945593 /* Sparkle */; };
 		50692C8B27B3E48B00945593 /* Credits.html in Resources */ = {isa = PBXBuildFile; fileRef = 50692C8A27B3E48B00945593 /* Credits.html */; };
 		507607A127B149F600DDF3E6 /* Frontier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 507607A027B149F600DDF3E6 /* Frontier.swift */; };
 		5077A32C27C12A9100D4F1B8 /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5077A32B27C12A9100D4F1B8 /* Settings.swift */; };
@@ -217,7 +216,6 @@
 			files = (
 				50DC355E27E9CEEE00DBA62C /* Base32 in Frameworks */,
 				50B1C5B827D25620006DA54E /* SeeURL in Frameworks */,
-				50692C8927B3D13700945593 /* Sparkle in Frameworks */,
 				50DF1F8827CD261A00DE9DA5 /* OrderedCollections in Frameworks */,
 				509D0E2D2960536A0055367A /* KeychainAccess in Frameworks */,
 				503B819C28394341006197C1 /* XIVLauncher.NativeAOT.dylib in Frameworks */,
@@ -505,7 +503,6 @@
 			);
 			name = "XIV on Mac";
 			packageProductDependencies = (
-				50692C8827B3D13700945593 /* Sparkle */,
 				50D30FA227B93359007A9F66 /* Embassy */,
 				50DF1F8727CD261A00DE9DA5 /* OrderedCollections */,
 				50B1C5B727D25620006DA54E /* SeeURL */,
@@ -548,7 +545,6 @@
 			mainGroup = 50511EB82770E085003A1E9F;
 			packageReferences = (
 				502A18DF27AABF8400144AB9 /* XCRemoteSwiftPackageReference "KeychainAccess" */,
-				50692C8727B3D13700945593 /* XCRemoteSwiftPackageReference "Sparkle" */,
 				50D30FA127B93359007A9F66 /* XCRemoteSwiftPackageReference "Embassy" */,
 				50DF1F8627CD261A00DE9DA5 /* XCRemoteSwiftPackageReference "swift-collections" */,
 				50B1C5B627D25620006DA54E /* XCRemoteSwiftPackageReference "swift-seeurl" */,
@@ -674,7 +670,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "#!/bin/sh\n\n# Code-signing is not required for non-release builds.\n\nif [ \"${CONFIGURATION}\" != \"Release\" ] ; then\n    exit 0\nfi\n\nif [ -z \"${CODE_SIGN_IDENTITY}\" ] ; then\n    echo \"error: CODE_SIGN_IDENTITY needs to be set!\"\n    exit 1\nfi\n\nif [ -z \"${CODE_SIGN_ENTITLEMENTS}\" ] ; then\n    echo \"CODE_SIGN_ENTITLEMENTS needs to be set!\"\n    exit 1\nfi\n\nITEMS=\"\"\nWINE_DIR=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH_SHALLOW_BUNDLE_NO}/wine\"\n\nif [ -d \"$WINE_DIR\" ] ; then\n    WINE_ITEMS=$(find \"${WINE_DIR}\" -type f)\n    RESULT=$?\n    if [[ $RESULT != 0 ]] ; then\n        exit 1\n    fi\n\n    ITEMS=\"${WINE_ITEMS}\"\nfi\n\nCODE_SIGN_IDENTITY_FOR_ITEMS=\"${EXPANDED_CODE_SIGN_IDENTITY_NAME}\"\nif [ \"${CODE_SIGN_IDENTITY_FOR_ITEMS}\" = \"\" ] ; then\n    CODE_SIGN_IDENTITY_FOR_ITEMS=\"${CODE_SIGN_IDENTITY}\"\nfi\n\nOIFS=\"$IFS\"\nIFS=$'\\n'\n\nfor ITEM in $ITEMS;\ndo\n    if [[ \"$ITEM\" == *\".dylib\" || \"$ITEM\" == *\".so\" || -x \"$ITEM\" ]]; then\n            echo \"Signing '${ITEM}'\"\n        codesign --force --verbose --sign \"${CODE_SIGN_IDENTITY_FOR_ITEMS}\" --entitlements \"${CODE_SIGN_ENTITLEMENTS}\" --options=runtime \"${ITEM}\"\n        RESULT=$?\n        if [[ $RESULT != 0 ]] ; then\n            echo \"Failure: '${ITEM}'.\"\n            IFS=$SAVED_IFS\n            exit 1\n        fi\n    fi\ndone\n\nIFS=\"$OIFS\"\n";
+			shellScript = "#!/bin/sh\n\n# Code-signing is not required for non-release builds.\n\nif [ \"${CONFIGURATION}\" != \"Release\" ] ; then\n    exit 0\nfi\n\nif [ -z \"${CODE_SIGN_IDENTITY}\" ] ; then\n    echo \"error: CODE_SIGN_IDENTITY needs to be set!\"\n    exit 1\nfi\n\nif [ -z \"${CODE_SIGN_ENTITLEMENTS}\" ] ; then\n    echo \"CODE_SIGN_ENTITLEMENTS needs to be set!\"\n    exit 1\nfi\n\nITEMS=\"\"\nWINE_DIR=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH_SHALLOW_BUNDLE_NO}/wine\"\n\nif [ -d \"$WINE_DIR\" ] ; then\n    WINE_ITEMS=$(find \"${WINE_DIR}\" -type f)\n    RESULT=$?\n    if [[ $RESULT != 0 ]] ; then\n        exit 1\n    fi\n\n    ITEMS=\"${WINE_ITEMS}\"\nfi\n\nCODE_SIGN_IDENTITY_FOR_ITEMS=\"${EXPANDED_CODE_SIGN_IDENTITY}\"\nif [ \"${CODE_SIGN_IDENTITY_FOR_ITEMS}\" = \"\" ] ; then\n    CODE_SIGN_IDENTITY_FOR_ITEMS=\"${CODE_SIGN_IDENTITY}\"\nfi\n\nOIFS=\"$IFS\"\nIFS=$'\\n'\n\nfor ITEM in $ITEMS;\ndo\n    if [[ \"$ITEM\" == *\".dylib\" || \"$ITEM\" == *\".so\" || -x \"$ITEM\" ]]; then\n            echo \"Signing '${ITEM}'\"\n        codesign --force --verbose --sign \"${CODE_SIGN_IDENTITY_FOR_ITEMS}\" --entitlements \"${CODE_SIGN_ENTITLEMENTS}\" --options=runtime \"${ITEM}\"\n        RESULT=$?\n        if [[ $RESULT != 0 ]] ; then\n            echo \"Failure: '${ITEM}'.\"\n            IFS=$SAVED_IFS\n            exit 1\n        fi\n    fi\ndone\n\nIFS=\"$OIFS\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -1015,14 +1011,6 @@
 				minimumVersion = 4.2.2;
 			};
 		};
-		50692C8727B3D13700945593 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/sparkle-project/Sparkle";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 2.0.0;
-			};
-		};
 		509D0E2E2960540C0055367A /* XCRemoteSwiftPackageReference "AppMover" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/marzent/AppMover";
@@ -1070,11 +1058,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 0786F05829BAD9E300009AD5 /* XCRemoteSwiftPackageReference "KeyboardShortcuts" */;
 			productName = KeyboardShortcuts;
-		};
-		50692C8827B3D13700945593 /* Sparkle */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 50692C8727B3D13700945593 /* XCRemoteSwiftPackageReference "Sparkle" */;
-			productName = Sparkle;
 		};
 		509D0E2C2960536A0055367A /* KeychainAccess */ = {
 			isa = XCSwiftPackageProductDependency;
