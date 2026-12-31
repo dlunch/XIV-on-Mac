@@ -54,6 +54,80 @@ public enum FFXIVLanguage: UInt8 {
     }
 }
 
+/// The raw values are the ones loadConfig expects.
+public enum FFXIVRegion: UInt8, CaseIterable {
+    case global = 0
+    case korea = 1
+    case china = 2
+
+    var name: String {
+        switch self {
+        case .global:
+            return String(localized: "Global")
+        case .korea:
+            return String(localized: "Korea")
+        case .china:
+            return String(localized: "China")
+        }
+    }
+
+    /// Holds the game, its settings and its patches. XIVLauncher keeps the Korean Dalamud in the same place.
+    var directory: URL {
+        switch self {
+        case .global:
+            return Util.applicationSupport
+        case .korea:
+            return Util.applicationSupport.appendingPathComponent("korea")
+        case .china:
+            return Util.applicationSupport.appendingPathComponent("china")
+        }
+    }
+
+    /// Appended to the keys of settings that every region has its own value for.
+    var settingSuffix: String {
+        switch self {
+        case .global:
+            return ""
+        case .korea:
+            return ".Korea"
+        case .china:
+            return ".China"
+        }
+    }
+
+    /// Identifies the accounts of a region in the keychain. The Chinese game can only be patched.
+    var loginServer: String? {
+        switch self {
+        case .global:
+            return "https://secure.square-enix.com"
+        case .korea:
+            return "https://newlauncher.ff14.co.kr"
+        case .china:
+            return nil
+        }
+    }
+
+    /// Shown instead of the news, which Frontier only has for the global game.
+    var website: URL? {
+        switch self {
+        case .global:
+            return nil
+        case .korea:
+            return URL(string: "https://www.ff14.co.kr/")
+        case .china:
+            return URL(string: "https://ff.web.sdo.com/")
+        }
+    }
+
+    /// The other regions only patch the game directory.
+    var hasBoot: Bool { self == .global }
+    var hasLicenses: Bool { self == .global }
+    var hasEncryptedArguments: Bool { self == .global }
+    var hasRepair: Bool { self == .global }
+    var hasDalamud: Bool { self != .china }
+    var hasDalamudBranches: Bool { self == .global }
+}
+
 public enum XLError: LocalizedError {
     case loginError(String)
     case startError(String)
@@ -88,6 +162,21 @@ public enum XLError: LocalizedError {
             default:
                 return self
             }
+        }
+    }
+}
+
+extension JSONDecoder {
+    /// Decodes and frees a result of XIVLauncher, which is an error message if it is not the expected JSON.
+    func decode<T: Decodable>(
+        xlResult: UnsafePointer<CChar>, orThrow failure: (String) -> XLError
+    ) throws -> T {
+        defer { free(UnsafeMutableRawPointer(mutating: xlResult)) }
+        let result = String(cString: xlResult)
+        do {
+            return try decode(T.self, from: Data(result.utf8))
+        } catch {
+            throw failure(result).tryMap
         }
     }
 }

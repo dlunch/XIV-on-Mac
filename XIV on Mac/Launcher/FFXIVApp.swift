@@ -8,8 +8,9 @@
 import Foundation
 
 public struct FFXIVApp {
-    static let configURL = Settings.gameConfigPath.appendingPathComponent(
-        "FFXIV.cfg")
+    static var configURL: URL {
+        Settings.gameConfigPath.appendingPathComponent("FFXIV.cfg")
+    }
     static let seConfigURL = Util.userHome.appendingPathComponent(
         "/Documents/My Games/FINAL FANTASY XIV - A Realm Reborn/",
         isDirectory: true)
@@ -46,7 +47,9 @@ public struct FFXIVApp {
     }
 
     var installed: Bool {
-        bootFiles.allSatisfy { FileManager.default.fileExists(atPath: $0.path) }
+        (Settings.region.hasBoot ? bootFiles : [dx11URL]).allSatisfy {
+            FileManager.default.fileExists(atPath: $0.path)
+        }
     }
 
     private static func createConfigDirectory() {
@@ -55,7 +58,8 @@ public struct FFXIVApp {
             Log.information("Cfg: Game Config path doesn't exist.")
             // Ok, so, it may be our first launch, or our prefix was wiped etc. However, there might be an existing install from either an older XOM or
             // the SE client. See if that cfg location exists.
-            if Util.pathExists(path: seConfigURL) {
+            if Settings.region == .global && Util.pathExists(path: seConfigURL)
+            {
                 Log.information("Cfg: Found existing game Cfg path to import.")
                 // It does exist. Copy theirs to ours.
                 do {

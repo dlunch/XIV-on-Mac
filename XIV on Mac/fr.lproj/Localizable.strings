@@ -538,3 +538,37 @@ Ne l'activez pas sur les écrans autres que écrans Retina, sauf à des fins de 
 "BENCHMARK_COSTUME_26" = "Costume de cochon";
 "INSTALLER_PATH_INVALID_INFORMATIVE" = "Le dossier doit contenir les dossiers « game » et « boot », ainsi que le fichier exécutable du jeu.";
 "SETTINGS_TAB_CAPTURE_TITLE" = "Capture d’écran";
+
+// Regions
+"Region" = "Région";
+"Global" = "Mondial";
+"Korea" = "Corée";
+"China" = "Chine";
+"Update available" = "Mise à jour disponible";
+"Game not installed" = "Jeu non installé";
+"Could not check for updates" = "Impossible de rechercher des mises à jour";
+"The game is up to date" = "Le jeu est à jour";
+"Check again" = "Vérifier à nouveau";
+"Download size" = "Taille du téléchargement";
+"Game folder" = "Dossier du jeu";
+"Download and install" = "Télécharger et installer";
+"XIV on Mac can only install and update the game of this region." = "XIV on Mac peut uniquement installer et mettre à jour le jeu de cette région.";
+"News for this region is published on its official website." = "Les actualités de cette région sont publiées sur son site officiel.";
+"Visit the official website" = "Visiter le site officiel";
+"ID" = "Identifiant";
+"Password" = "Mot de passe";
+"CAPTCHA" = "CAPTCHA";
+"New CAPTCHA" = "Nouveau CAPTCHA";
+"Characters in the image" = "Caractères de l’image";
+"Enter the current code of your one-time password app." = "Saisissez le code actuel de votre application de mots de passe à usage unique.";
+"The CAPTCHA was entered incorrectly." = "Le CAPTCHA saisi est incorrect.";
+"The account is restricted. Please check its status on the official website." = "Le compte est restreint. Veuillez vérifier son état sur le site officiel.";
+"The account is still logged in elsewhere. Please try again later." = "Le compte est encore connecté ailleurs. Veuillez réessayer plus tard.";
+"This account cannot log in from the current IP address." = "Ce compte ne peut pas se connecter depuis l’adresse IP actuelle.";
+"The one-time password could not be verified." = "Le mot de passe à usage unique n’a pas pu être vérifié.";
+"The login session has expired. Please log in again." = "La session de connexion a expiré. Veuillez vous reconnecter.";
+"The login page could not be read. The service may be under maintenance." = "La page de connexion n’a pas pu être lue. Le service est peut-être en maintenance.";
+"The Korean service is under maintenance." = "Le service coréen est en maintenance.";
+"The login server returned an unexpected response." = "Le serveur de connexion a renvoyé une réponse inattendue.";
+"Version files are invalid." = "Les fichiers de version ne sont pas valides.";
+"The patch list points to an unknown server." = "La liste des patchs pointe vers un serveur inconnu.";

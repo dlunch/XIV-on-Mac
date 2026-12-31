@@ -9,34 +9,43 @@ import SeeURL
 import SwiftUI
 
 struct SettingsGeneralTabView: View {
+    let region: FFXIVRegion
     @StateObject private var viewModel = ViewModel()
     var body: some View {
         VStack(spacing: 18) {
-            SettingsSection(
-                title: "SETTINGS_GENERAL_TITLE_LICENSE",
-                symbol: "person.text.rectangle"
-            ) {
-                Text("SETTINGS_GENERAL_LANGUAGE_AND_LICENSE_BLURB")
-                    .foregroundStyle(.secondary)
-                Picker(
-                    "SETTINGS_LANGUAGE_PICKER", selection: $viewModel.language
+            if region.hasLicenses {
+                SettingsSection(
+                    title: "SETTINGS_GENERAL_TITLE_LICENSE",
+                    symbol: "person.text.rectangle"
                 ) {
-                    Text("SETTINGS_LANGUAGE_JAPANESE").tag(
-                        FFXIVLanguage.japanese)
-                    Text("SETTINGS_LANGUAGE_ENGLISH").tag(FFXIVLanguage.english)
-                    Text("SETTINGS_LANGUAGE_FRENCH").tag(FFXIVLanguage.french)
-                    Text("SETTINGS_LANGUAGE_GERMAN").tag(FFXIVLanguage.german)
+                    Text("SETTINGS_GENERAL_LANGUAGE_AND_LICENSE_BLURB")
+                        .foregroundStyle(.secondary)
+                    Picker(
+                        "SETTINGS_LANGUAGE_PICKER",
+                        selection: $viewModel.language
+                    ) {
+                        Text("SETTINGS_LANGUAGE_JAPANESE").tag(
+                            FFXIVLanguage.japanese)
+                        Text("SETTINGS_LANGUAGE_ENGLISH").tag(
+                            FFXIVLanguage.english)
+                        Text("SETTINGS_LANGUAGE_FRENCH").tag(
+                            FFXIVLanguage.french)
+                        Text("SETTINGS_LANGUAGE_GERMAN").tag(
+                            FFXIVLanguage.german)
+                    }
+                    Picker(
+                        "SETTINGS_PLATFORM_PICKER",
+                        selection: $viewModel.platform
+                    ) {
+                        Text("SETTINGS_PLATFORM_MAC").tag(FFXIVPlatform.mac)
+                        Text("SETTINGS_PLATFORM_WINDOWS").tag(
+                            FFXIVPlatform.windows)
+                        Text("SETTINGS_PLATFORM_STEAM").tag(FFXIVPlatform.steam)
+                    }
+                    Toggle("SETTINGS_FREE_TRIAL", isOn: $viewModel.freeTrial)
+                    Text("SETTINGS_GENERAL_FREE_TRIAL_BLURB").font(.caption)
+                        .foregroundStyle(.secondary)
                 }
-                Picker(
-                    "SETTINGS_PLATFORM_PICKER", selection: $viewModel.platform
-                ) {
-                    Text("SETTINGS_PLATFORM_MAC").tag(FFXIVPlatform.mac)
-                    Text("SETTINGS_PLATFORM_WINDOWS").tag(FFXIVPlatform.windows)
-                    Text("SETTINGS_PLATFORM_STEAM").tag(FFXIVPlatform.steam)
-                }
-                Toggle("SETTINGS_FREE_TRIAL", isOn: $viewModel.freeTrial)
-                Text("SETTINGS_GENERAL_FREE_TRIAL_BLURB").font(.caption)
-                    .foregroundStyle(.secondary)
             }
             SettingsSection(
                 title: "SETTINGS_GENERAL_TITLE_NETWORK", symbol: "network"
@@ -102,7 +111,7 @@ struct SettingsGeneralTabView: View {
 #if DEBUG
     #Preview("General") {
         ScrollView {
-            SettingsGeneralTabView().padding(28)
+            SettingsGeneralTabView(region: .global).padding(28)
         }
         .frame(width: 755, height: 640)
         .tint(XOMStyle.accent)

@@ -537,3 +537,37 @@ Zusätzlich kann die Berechtigung für \"Mitteilungen\" aktiviert werden um beim
 "BENCHMARK_COSTUME_24" = "Kleidung des Prinzen von Lucis";
 "BENCHMARK_COSTUME_25" = "Metian-Kleidung";
 "BENCHMARK_COSTUME_26" = "Schweinekostüm";
+
+// Regions
+"Region" = "Region";
+"Global" = "Global";
+"Korea" = "Korea";
+"China" = "China";
+"Update available" = "Update verfügbar";
+"Game not installed" = "Spiel nicht installiert";
+"Could not check for updates" = "Suche nach Updates fehlgeschlagen";
+"The game is up to date" = "Das Spiel ist auf dem neuesten Stand";
+"Check again" = "Erneut suchen";
+"Download size" = "Downloadgröße";
+"Game folder" = "Spielordner";
+"Download and install" = "Herunterladen und installieren";
+"XIV on Mac can only install and update the game of this region." = "XIV on Mac kann das Spiel dieser Region nur installieren und aktualisieren.";
+"News for this region is published on its official website." = "Neuigkeiten für diese Region werden auf der offiziellen Website veröffentlicht.";
+"Visit the official website" = "Offizielle Website besuchen";
+"ID" = "ID";
+"Password" = "Passwort";
+"CAPTCHA" = "CAPTCHA";
+"New CAPTCHA" = "Neues CAPTCHA";
+"Characters in the image" = "Zeichen im Bild";
+"Enter the current code of your one-time password app." = "Gib den aktuellen Code deiner Einmalpasswort-App ein.";
+"The CAPTCHA was entered incorrectly." = "Das CAPTCHA wurde falsch eingegeben.";
+"The account is restricted. Please check its status on the official website." = "Das Konto ist eingeschränkt. Bitte prüfe seinen Status auf der offiziellen Website.";
+"The account is still logged in elsewhere. Please try again later." = "Das Konto ist noch an anderer Stelle angemeldet. Bitte versuche es später erneut.";
+"This account cannot log in from the current IP address." = "Dieses Konto kann sich von der aktuellen IP-Adresse nicht anmelden.";
+"The one-time password could not be verified." = "Das Einmalpasswort konnte nicht überprüft werden.";
+"The login session has expired. Please log in again." = "Die Anmeldesitzung ist abgelaufen. Bitte melde dich erneut an.";
+"The login page could not be read. The service may be under maintenance." = "Die Anmeldeseite konnte nicht gelesen werden. Möglicherweise finden Wartungsarbeiten statt.";
+"The Korean service is under maintenance." = "Der koreanische Dienst wird derzeit gewartet.";
+"The login server returned an unexpected response." = "Der Login-Server hat unerwartet geantwortet.";
+"Version files are invalid." = "Die Versionsdateien sind ungültig.";
+"The patch list points to an unknown server." = "Die Patchliste verweist auf einen unbekannten Server.";

@@ -8,6 +8,7 @@
 import SwiftUI
 
 struct FirstAidView: View {
+    @ObservedObject var launcher: LauncherModel
     @StateObject private var model = FirstAidModel()
     @State private var notice: AppNotice?
     @State private var confirmPrefix = false
@@ -104,6 +105,7 @@ struct FirstAidView: View {
         }
         .frame(minWidth: 700, minHeight: 590)
         .modifier(AppWindowBackground()).notice($notice)
+        .onChange(of: launcher.region) { _ in model.reloadCfg() }
         .confirmationDialog(
             "FIRSTAID_PREFIX_CONFIRM", isPresented: $confirmPrefix,
             titleVisibility: .visible
@@ -162,6 +164,7 @@ struct FirstAidView: View {
 
 #if DEBUG
     #Preview("First Aid") {
-        FirstAidView().frame(width: 780, height: 780).tint(XOMStyle.accent)
+        FirstAidView(launcher: PreviewContent.launcher())
+            .frame(width: 780, height: 780).tint(XOMStyle.accent)
     }
 #endif

@@ -9,6 +9,7 @@ import SwiftUI
 import XIVLauncher
 
 struct SettingsPluginsTabView: View {
+    let region: FFXIVRegion
     @StateObject private var viewModel = ViewModel()
     @State private var editingKey = false
     @State private var betaKey = ""
@@ -36,57 +37,63 @@ struct SettingsPluginsTabView: View {
                     }
                 }
             }
-            SettingsSection(
-                title: "SETTINGS_PLUGINS_DALAMUD_BRANCH_LABEL",
-                symbol: "arrow.triangle.branch"
-            ) {
-                Text("SETTINGS_PLUGINS_DALAMUD_BRANCH_BLURB").foregroundStyle(
-                    .secondary)
-                if viewModel.isFetching { ProgressView().controlSize(.small) }
-                Picker(
-                    "SETTINGS_PLUGINS_DALAMUD_BRANCH_LABEL",
-                    selection: $viewModel.dalamudBetaKind
+            if region.hasDalamudBranches {
+                SettingsSection(
+                    title: "SETTINGS_PLUGINS_DALAMUD_BRANCH_LABEL",
+                    symbol: "arrow.triangle.branch"
                 ) {
-                    ForEach(viewModel.branches) { branch in
-                        Text(branch.displayNameWithAvailability).tag(
-                            branch.track)
-                    }
-                }.disabled(viewModel.isFetching || viewModel.branches.isEmpty)
-                if let selected = viewModel.selectedBranch {
-                    if !(selected.isApplicableForCurrentGameVer ?? true) {
-                        Label(
-                            "SETTINGS_PLUGINS_DALAMUD_BRANCH_UNAVAILABLE",
-                            systemImage: "exclamationmark.triangle"
-                        )
-                        .foregroundStyle(.orange)
-                    }
-                    if let description = selected.description,
-                        !description.isEmpty
-                    {
-                        Text(description).font(.caption).foregroundStyle(
+                    Text("SETTINGS_PLUGINS_DALAMUD_BRANCH_BLURB")
+                        .foregroundStyle(
                             .secondary)
+                    if viewModel.isFetching {
+                        ProgressView().controlSize(.small)
                     }
-                    Text(
-                        String(
-                            format: NSLocalizedString(
-                                "SETTINGS_PLUGINS_DALAMUD_TRACK_FORMAT",
-                                comment: ""),
-                            selected.track)
-                    )
-                    .font(.caption).foregroundStyle(.secondary)
+                    Picker(
+                        "SETTINGS_PLUGINS_DALAMUD_BRANCH_LABEL",
+                        selection: $viewModel.dalamudBetaKind
+                    ) {
+                        ForEach(viewModel.branches) { branch in
+                            Text(branch.displayNameWithAvailability).tag(
+                                branch.track)
+                        }
+                    }.disabled(
+                        viewModel.isFetching || viewModel.branches.isEmpty)
+                    if let selected = viewModel.selectedBranch {
+                        if !(selected.isApplicableForCurrentGameVer ?? true) {
+                            Label(
+                                "SETTINGS_PLUGINS_DALAMUD_BRANCH_UNAVAILABLE",
+                                systemImage: "exclamationmark.triangle"
+                            )
+                            .foregroundStyle(.orange)
+                        }
+                        if let description = selected.description,
+                            !description.isEmpty
+                        {
+                            Text(description).font(.caption).foregroundStyle(
+                                .secondary)
+                        }
+                        Text(
+                            String(
+                                format: NSLocalizedString(
+                                    "SETTINGS_PLUGINS_DALAMUD_TRACK_FORMAT",
+                                    comment: ""),
+                                selected.track)
+                        )
+                        .font(.caption).foregroundStyle(.secondary)
+                    }
+                    if let error = viewModel.fetchError {
+                        Text(error).foregroundStyle(.red).font(.caption)
+                        Button("Try again") { viewModel.refreshBranches() }
+                    }
+                    Button("SETTINGS_PLUGINS_DALAMUD_ENTER_BETA_KEY") {
+                        betaKey = Settings.dalamudBetaKey
+                        editingKey = true
+                    }.disabled(viewModel.isFetching)
                 }
-                if let error = viewModel.fetchError {
-                    Text(error).foregroundStyle(.red).font(.caption)
-                    Button("Try again") { viewModel.refreshBranches() }
-                }
-                Button("SETTINGS_PLUGINS_DALAMUD_ENTER_BETA_KEY") {
-                    betaKey = Settings.dalamudBetaKey
-                    editingKey = true
-                }.disabled(viewModel.isFetching)
+                .onAppear { viewModel.refreshBranches() }
             }
         }
         .textFieldStyle(.roundedBorder)
-        .onAppear { viewModel.refreshBranches() }
         .sheet(isPresented: $editingKey) {
             VStack(alignment: .leading, spacing: 20) {
                 ToolHeader(
@@ -115,7 +122,7 @@ struct SettingsPluginsTabView: View {
 #if DEBUG
     #Preview("Plugins") {
         ScrollView {
-            SettingsPluginsTabView().padding(28)
+            SettingsPluginsTabView(region: .global).padding(28)
         }
         .frame(width: 755, height: 640)
         .tint(XOMStyle.accent)

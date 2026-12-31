@@ -8,6 +8,7 @@
 import SwiftUI
 
 struct SettingsAdvancedTabView: View {
+    let region: FFXIVRegion
     @StateObject private var viewModel = ViewModel()
     var body: some View {
         VStack(spacing: 18) {
@@ -17,9 +18,11 @@ struct SettingsAdvancedTabView: View {
                     "SETTINGS_ADVANCED_KEEP_PATCHES",
                     isOn: $viewModel.keepPatches)
                 Toggle("SETTINGS_ADVANCED_MSYNC", isOn: $viewModel.mSync)
-                Toggle(
-                    "SETTINGS_ADVANCED_ENCRYPT_ARGS",
-                    isOn: $viewModel.encryptArgs)
+                if region.hasEncryptedArguments {
+                    Toggle(
+                        "SETTINGS_ADVANCED_ENCRYPT_ARGS",
+                        isOn: $viewModel.encryptArgs)
+                }
             }
             SettingsSection(title: "Game session", symbol: "gamecontroller") {
                 Toggle(
@@ -42,7 +45,7 @@ struct SettingsAdvancedTabView: View {
 #if DEBUG
     #Preview("Advanced") {
         ScrollView {
-            SettingsAdvancedTabView().padding(28)
+            SettingsAdvancedTabView(region: .global).padding(28)
         }
         .frame(width: 755, height: 640)
         .tint(XOMStyle.accent)

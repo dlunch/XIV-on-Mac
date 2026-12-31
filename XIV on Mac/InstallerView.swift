@@ -275,7 +275,8 @@ struct InstallerView: View {
     static func isValidGameDirectory(gamePath: String) -> Bool {
         FileManager.default.fileExists(
             atPath: gamePath + "/game/ffxiv_dx11.exe")
-            && FileManager.default.fileExists(atPath: gamePath + "/boot")
+            && (!Settings.region.hasBoot
+                || FileManager.default.fileExists(atPath: gamePath + "/boot"))
     }
 
     private static func detectInstallations() -> [URL] {

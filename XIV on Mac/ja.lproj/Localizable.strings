@@ -540,3 +540,37 @@
 "XIV ON MAC" = "XIV ON MAC";
 "xivmac.com" = "xivmac.com";
 "BENCHMARK_SLOT_EXPORT_BUTTON" = "スロットをエクスポート";
+
+// Regions
+"Region" = "リージョン";
+"Global" = "グローバル";
+"Korea" = "韓国";
+"China" = "中国";
+"Update available" = "アップデートがあります";
+"Game not installed" = "ゲームがインストールされていません";
+"Could not check for updates" = "アップデートを確認できませんでした";
+"The game is up to date" = "ゲームは最新です";
+"Check again" = "もう一度確認";
+"Download size" = "ダウンロードサイズ";
+"Game folder" = "ゲームフォルダ";
+"Download and install" = "ダウンロードしてインストール";
+"XIV on Mac can only install and update the game of this region." = "XIV on Macがこのリージョンで対応しているのは、ゲームのインストールとアップデートのみです。";
+"News for this region is published on its official website." = "このリージョンのニュースは公式サイトに掲載されています。";
+"Visit the official website" = "公式サイトを開く";
+"ID" = "ID";
+"Password" = "パスワード";
+"CAPTCHA" = "画像認証";
+"New CAPTCHA" = "新しい認証画像";
+"Characters in the image" = "画像の文字";
+"Enter the current code of your one-time password app." = "ワンタイムパスワードアプリに表示されているコードを入力してください。";
+"The CAPTCHA was entered incorrectly." = "画像の文字が正しくありません。";
+"The account is restricted. Please check its status on the official website." = "アカウントが制限されています。公式サイトで状態を確認してください。";
+"The account is still logged in elsewhere. Please try again later." = "アカウントは別の場所でログイン中です。しばらくしてからもう一度お試しください。";
+"This account cannot log in from the current IP address." = "このアカウントは現在のIPアドレスからログインできません。";
+"The one-time password could not be verified." = "ワンタイムパスワードを確認できませんでした。";
+"The login session has expired. Please log in again." = "ログインセッションの有効期限が切れました。もう一度ログインしてください。";
+"The login page could not be read. The service may be under maintenance." = "ログインページを読み込めませんでした。メンテナンス中の可能性があります。";
+"The Korean service is under maintenance." = "韓国サービスはメンテナンス中です。";
+"The login server returned an unexpected response." = "ログインサーバーから予期しない応答がありました。";
+"Version files are invalid." = "バージョンファイルが無効です。";
+"The patch list points to an unknown server." = "パッチリストが不明なサーバーを参照しています。";

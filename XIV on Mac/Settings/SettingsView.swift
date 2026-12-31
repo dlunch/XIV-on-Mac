@@ -8,12 +8,17 @@
 import SwiftUI
 
 struct SettingsView: View {
+    @ObservedObject var launcher: LauncherModel
     @State private var selected: SettingsPage = .general
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
             VStack(alignment: .leading, spacing: 8) {
-                ForEach(SettingsPage.allCases) { page in
+                ForEach(
+                    SettingsPage.allCases.filter {
+                        $0 != .plugins || launcher.region.hasDalamud
+                    }
+                ) { page in
                     Button {
                         selected = page
                     } label: {
@@ -46,11 +51,14 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 24) {
                     Group {
                         switch selected {
-                        case .general: SettingsGeneralTabView()
+                        case .general:
+                            SettingsGeneralTabView(region: launcher.region)
                         case .graphics: SettingsGraphicsTabView()
-                        case .plugins: SettingsPluginsTabView()
+                        case .plugins:
+                            SettingsPluginsTabView(region: launcher.region)
                         case .capture: SettingsCaptureView()
-                        case .advanced: SettingsAdvancedTabView()
+                        case .advanced:
+                            SettingsAdvancedTabView(region: launcher.region)
                         }
                     }
                 }.padding(28)
@@ -58,13 +66,19 @@ struct SettingsView: View {
         }
         .frame(minWidth: 900, idealWidth: 960, minHeight: 640, idealHeight: 720)
         .navigationTitle("SETTINGS_WINDOW_TITLE")
+        .onChange(of: launcher.region) { region in
+            if !region.hasDalamud && selected == .plugins {
+                selected = .general
+            }
+        }
         .modifier(AppWindowBackground()).tint(XOMStyle.accent)
     }
 }
 
 #if DEBUG
     #Preview("Settings") {
-        SettingsView().frame(width: 960, height: 720)
+        SettingsView(launcher: PreviewContent.launcher())
+            .frame(width: 960, height: 720)
     }
 #endif
 

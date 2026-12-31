@@ -34,7 +34,8 @@ public enum FFXIVRepo: String, CaseIterable {
     }
 
     static func verToBck() {
-        for var repo in FFXIVRepo.allCases {
+        for var repo in FFXIVRepo.allCases
+        where repo != .boot || Settings.region.hasBoot {
             repo.bck = repo.ver
         }
     }

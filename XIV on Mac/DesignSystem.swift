@@ -230,8 +230,11 @@ func backgroundWork<T>(_ work: @escaping () throws -> T) async throws -> T {
                 }
         }
 
-        static func launcher(startingGame: Bool = false) -> LauncherModel {
+        static func launcher(
+            startingGame: Bool = false, region: FFXIVRegion = .global
+        ) -> LauncherModel {
             let model = LauncherModel()
+            model.region = region
             model.username = "WarriorOfLight"
             model.password = "preview"
             model.automaticOTP = false

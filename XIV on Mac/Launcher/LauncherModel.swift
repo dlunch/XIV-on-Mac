@@ -13,10 +13,21 @@ import SwiftUI
 final class LauncherModel: ObservableObject {
     enum Phase { case preparing, ready, login, patching, repairing, playing }
     enum Sheet: String, Identifiable {
-        case installer, otp, rosetta
+        case installer, otp, koreanOTP, rosetta
         var id: String { rawValue }
     }
+    enum Captcha: Equatable {
+        case loading
+        case image(NSImage)
+        case failed(String)
+    }
 
+    @Published var region = Settings.region
+    /// What has to be installed before the game is up to date, or nil if that is unknown.
+    /// The global game has these in its login result instead.
+    @Published var gamePatches: [Patch]?
+    @Published var captcha: Captcha = .loading
+    @Published var captchaCode = ""
     @Published var username = "" {
         didSet {
             if username != oldValue { oneTimePassword = "" }
@@ -52,6 +63,7 @@ final class LauncherModel: ObservableObject {
     let repairer = RepairController()
     private var otp: OTP?
     private var otpUsername: String?
+    private var captchaTask: Task<Void, Never>?
     private var observers = Set<AnyCancellable>()
     private var started = false
     private var migrated = false
@@ -65,10 +77,19 @@ final class LauncherModel: ObservableObject {
 
     var isBusy: Bool { phase != .ready && phase != .playing }
     var canLogin: Bool {
-        (phase == .ready || phase == .playing)
-            && !username.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && !password.isEmpty
-            && OneTimeCode.isValid(oneTimePassword)
+        guard phase == .ready || phase == .playing,
+            !username.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+            !password.isEmpty
+        else { return false }
+        switch region {
+        case .global:
+            return OneTimeCode.isValid(oneTimePassword)
+        case .korea:
+            guard case .image = captcha else { return false }
+            return !captchaCode.isEmpty
+        case .china:
+            return false
+        }
     }
 
     init() {
@@ -99,6 +120,17 @@ final class LauncherModel: ObservableObject {
         started = true
         self.migrated = migrated
         Task { await refreshNews() }
+        await loadAccounts()
+        if Util.getXOMRuntimeEnvironment() == .appleSiliconNative
+            && !Util.rosettaIsInstalled()
+        {
+            sheet = .rosetta
+        } else {
+            await prepareRuntime()
+        }
+    }
+
+    private func loadAccounts() async {
         status = String(localized: "Loading saved accounts…")
         let saved = try? await backgroundWork {
             (Settings.credentials, LoginCredentials.accounts)
@@ -107,12 +139,20 @@ final class LauncherModel: ObservableObject {
         password = saved?.0?.password ?? ""
         accounts = saved?.1 ?? []
         configureOTP()
-        if Util.getXOMRuntimeEnvironment() == .appleSiliconNative
-            && !Util.rosettaIsInstalled()
-        {
-            sheet = .rosetta
-        } else {
-            await prepareRuntime()
+    }
+
+    func selectRegion(_ selected: FFXIVRegion) {
+        guard phase == .ready, selected != region else { return }
+        // Auto-Login is meant for the start of the launcher.
+        suppressAutoLoginForSession()
+        phase = .preparing
+        region = selected
+        Settings.region = selected
+        gamePatches = nil
+        Task { await refreshNews() }
+        Task {
+            await loadAccounts()
+            await checkForUpdates()
         }
     }
 
@@ -144,7 +184,44 @@ final class LauncherModel: ObservableObject {
             Wine.boot()
             if needsMigration { PrefixMigrator.migrateWineRegistrySettings() }
         }
-        await checkBoot()
+        await checkForUpdates()
+    }
+
+    private func checkForUpdates() async {
+        switch region {
+        case .global: await checkBoot()
+        case .korea, .china: await checkGame()
+        }
+    }
+
+    func checkGame() async {
+        phase = .preparing
+        status = String(localized: "Checking for updates…")
+        do {
+            gamePatches = try await backgroundWork { try Patch.gamePatches }
+        } catch {
+            gamePatches = nil
+            notice = AppNotice(
+                "PATCH_ERROR_MESSAGE", error.localizedDescription)
+        }
+        restoreIdle()
+        if region == .korea { loadCaptcha() }
+    }
+
+    func installGame(_ patches: [Patch]) {
+        guard phase == .ready else { return }
+        phase = .patching
+        Task {
+            do {
+                try await patcher.install(patches)
+                await checkGame()
+            } catch {
+                // Some of the patches may be installed already.
+                await checkGame()
+                notice = AppNotice(
+                    "PATCH_ERROR_MESSAGE", error.localizedDescription)
+            }
+        }
     }
 
     private func checkBoot(thenLogin: Bool = false) async {
@@ -196,7 +273,7 @@ final class LauncherModel: ObservableObject {
     }
 
     func refreshNews() async {
-        guard !refreshingNews else { return }
+        guard region.website == nil, !refreshingNews else { return }
         refreshingNews = true
         loadingNews = true
         loadingBanners = true
@@ -242,7 +319,9 @@ final class LauncherModel: ObservableObject {
     }
 
     func configureOTP(force: Bool = false) {
-        let account = automaticOTP && !username.isEmpty ? username : nil
+        let account =
+            region == .global && automaticOTP && !username.isEmpty
+            ? username : nil
         guard force || account != otpUsername else { return }
         otp?.stop()
         otp = nil
@@ -271,9 +350,33 @@ final class LauncherModel: ObservableObject {
 
     func chooseGamePath(_ url: URL) {
         if InstallerView.isValidGameDirectory(gamePath: url.path) {
-            Settings.gamePath = url
+            useGamePath(url)
         } else {
             unvalidatedGamePath = url
+        }
+    }
+
+    func useGamePath(_ url: URL) {
+        Settings.gamePath = url
+        if region != .global { Task { await checkGame() } }
+    }
+
+    func loadCaptcha() {
+        captchaTask?.cancel()
+        captcha = .loading
+        captchaCode = ""
+        captchaTask = Task {
+            let result: Captcha
+            do {
+                result = .image(
+                    try await backgroundWork { try KoreanLogin.fetchCaptcha() })
+            } catch {
+                result = .failed(
+                    NSLocalizedString(error.localizedDescription, comment: ""))
+            }
+            // An older image does not belong to the current login attempt.
+            guard !Task.isCancelled else { return }
+            captcha = result
         }
     }
 
@@ -291,78 +394,143 @@ final class LauncherModel: ObservableObject {
         status = NSLocalizedString("LOGGING_IN", comment: "")
         Task {
             do {
-                guard FFXIVApp().installed else {
-                    throw FFXIVLoginError.noInstall
-                }
-                let result = try await backgroundWork {
-                    GraphicsInstaller.ensureBackend()
-                    if Frontier.loginMaintenance {
-                        throw FFXIVLoginError.maintenance
-                    }
-                    return try LoginResult(repair)
-                }
-                guard result.state != .NoService else {
-                    throw FFXIVLoginError.notPlayable
-                }
-                if result.state == .NoTerms {
-                    Wine.launch(command: "\"\(FFXIVApp().bootExe64URL.path)\"")
-                    throw FFXIVLoginError.noTerms
-                }
-                if repair {
-                    phase = .repairing
-                    let message = await repairer.repair(result)
-                    restoreIdle()
-                    notice = AppNotice("REPAIR_RESULT", message)
-                    return
-                }
-                if let patches = result.pendingPatches, !patches.isEmpty {
-                    phase = .patching
-                    try await patcher.install(patches)
-                }
-                phase = .login
-                status = String(localized: "Updating Dalamud")
-                let dalamud = try await backgroundWork {
-                    if Frontier.gameMaintenance {
-                        throw FFXIVLoginError.maintenance
-                    }
-                    return result.dalamudInstallState
-                }
-                if Settings.dalamudEnabled && dalamud == .failed {
-                    notice = AppNotice(
-                        "DALAMUD_START_FAILURE",
-                        "DALAMUD_START_FAILURE_INFORMATIONAL")
-                }
-                status = String(localized: "Starting Game")
-                let process = try await backgroundWork {
-                    try result.startGame(dalamud == .ok)
-                }
-                phase = .playing
-                status = String(localized: "Game running")
-                runningGames += 1
-                NSApp.hide(nil)
-                AddOn.launchNotify()
-                Task { await monitor(process) }
-                if let saved = try? await backgroundWork({
-                    LoginCredentials.accounts
-                }) {
-                    accounts = saved
+                switch region {
+                case .global: try await loginToGlobal(repair: repair)
+                case .korea: try await loginToKorea()
+                case .china: break  // Excluded by canLogin.
                 }
             } catch FFXIVLoginError.noInstall {
                 restoreIdle()
                 sheet = .installer
             } catch {
-                restoreIdle()
-                oneTimePassword = ""
-                let title: String
-                switch error {
-                case XLError.loginError: title = "LOGIN_ERROR"
-                case XLError.startError: title = "START_ERROR"
-                default:
-                    title = (error as? LocalizedError)?.failureReason ?? "Error"
-                }
-                notice = AppNotice(title, error.localizedDescription)
+                loginFailed(error)
             }
         }
+    }
+
+    private func loginToGlobal(repair: Bool) async throws {
+        guard FFXIVApp().installed else {
+            throw FFXIVLoginError.noInstall
+        }
+        let result = try await backgroundWork {
+            GraphicsInstaller.ensureBackend()
+            if Frontier.loginMaintenance {
+                throw FFXIVLoginError.maintenance
+            }
+            return try LoginResult(repair)
+        }
+        guard result.state != .NoService else {
+            throw FFXIVLoginError.notPlayable
+        }
+        if result.state == .NoTerms {
+            Wine.launch(command: "\"\(FFXIVApp().bootExe64URL.path)\"")
+            throw FFXIVLoginError.noTerms
+        }
+        if repair {
+            phase = .repairing
+            let message = await repairer.repair(result)
+            restoreIdle()
+            notice = AppNotice("REPAIR_RESULT", message)
+            return
+        }
+        if let patches = result.pendingPatches, !patches.isEmpty {
+            phase = .patching
+            try await patcher.install(patches)
+        }
+        phase = .login
+        try await backgroundWork {
+            if Frontier.gameMaintenance {
+                throw FFXIVLoginError.maintenance
+            }
+        }
+        try await startGame { try result.startGame($0) }
+    }
+
+    private func loginToKorea() async throws {
+        let patches = try await backgroundWork {
+            GraphicsInstaller.ensureBackend()
+            return try Patch.gamePatches
+        }
+        gamePatches = patches
+        guard patches.isEmpty else {
+            restoreIdle()
+            return
+        }
+        let otpRequired = try await backgroundWork {
+            [username, password, captchaCode] in
+            try KoreanLogin.login(
+                username: username, password: password, captchaCode: captchaCode
+            )
+        }
+        if otpRequired {
+            sheet = .koreanOTP
+        } else {
+            await startKoreanGame()
+        }
+    }
+
+    func submitKoreanOTP(_ oneTimePassword: String) async throws {
+        try await backgroundWork {
+            try KoreanLogin.submit(oneTimePassword: oneTimePassword)
+        }
+        sheet = nil
+        Task { await startKoreanGame() }
+    }
+
+    func cancelKoreanOTP() {
+        sheet = nil
+        restoreIdle()
+        loadCaptcha()
+    }
+
+    private func startKoreanGame() async {
+        do {
+            try await startGame(KoreanLogin.startGame)
+            loadCaptcha()
+        } catch {
+            loginFailed(error)
+        }
+    }
+
+    /// - Parameter start: Starts the game of the logged in account, with Dalamud if it is passed true.
+    private func startGame(
+        _ start: @escaping (Bool) throws -> ProcessInformation
+    ) async throws {
+        status = String(localized: "Updating Dalamud")
+        let dalamud = try await backgroundWork { Dalamud.installState }
+        if Settings.dalamudEnabled && dalamud == .failed {
+            notice = AppNotice(
+                "DALAMUD_START_FAILURE",
+                "DALAMUD_START_FAILURE_INFORMATIONAL")
+        }
+        status = String(localized: "Starting Game")
+        let process = try await backgroundWork { try start(dalamud == .ok) }
+        phase = .playing
+        status = String(localized: "Game running")
+        runningGames += 1
+        NSApp.hide(nil)
+        AddOn.launchNotify()
+        Task { await monitor(process) }
+        if let saved = try? await backgroundWork({
+            LoginCredentials.accounts
+        }) {
+            accounts = saved
+        }
+    }
+
+    private func loginFailed(_ error: Error) {
+        restoreIdle()
+        oneTimePassword = ""
+        // A CAPTCHA can only be used for one attempt.
+        if region == .korea { loadCaptcha() }
+        let title: String
+        switch error {
+        case XLError.loginError: title = "LOGIN_ERROR"
+        case XLError.startError: title = "START_ERROR"
+        default:
+            title = (error as? LocalizedError)?.failureReason ?? "Error"
+        }
+        notice = AppNotice(title, error.localizedDescription)
     }
 
     private func monitor(_ process: ProcessInformation) async {
@@ -386,7 +554,20 @@ final class LauncherModel: ObservableObject {
         status =
             runningGames > 0
             ? String(localized: "Game running")
-            : String(localized: "Ready to play")
+            : idleStatus
     }
 
+    private var idleStatus: String {
+        if let gamePatches, !gamePatches.isEmpty {
+            return FFXIVApp().installed
+                ? String(localized: "Update available")
+                : String(localized: "Game not installed")
+        }
+        guard region == .china else {
+            return String(localized: "Ready to play")
+        }
+        return gamePatches == nil
+            ? String(localized: "Could not check for updates")
+            : String(localized: "The game is up to date")
+    }
 }

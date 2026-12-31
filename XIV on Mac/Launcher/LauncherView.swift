@@ -9,7 +9,7 @@ import Combine
 import SwiftUI
 import UniformTypeIdentifiers
 
-private enum LoginField { case username, password, oneTimePassword }
+private enum LoginField { case username, password, oneTimePassword, captcha }
 
 struct LauncherView: View {
     @ObservedObject var model: LauncherModel
@@ -24,12 +24,16 @@ struct LauncherView: View {
             GlassGroup {
                 HStack(alignment: .top, spacing: 24) {
                     VStack(spacing: 16) {
-                        BannerCarousel(
-                            banners: model.banners,
-                            isLoading: model.loadingBanners)
-                        HStack(spacing: 16) {
-                            newsPanel(title: "News", items: model.news)
-                            newsPanel(title: "Topics", items: model.topics)
+                        if let website = model.region.website {
+                            websitePanel(website)
+                        } else {
+                            BannerCarousel(
+                                banners: model.banners,
+                                isLoading: model.loadingBanners)
+                            HStack(spacing: 16) {
+                                newsPanel(title: "News", items: model.news)
+                                newsPanel(title: "Topics", items: model.topics)
+                            }
                         }
                     }
                     .frame(width: 640)
@@ -51,6 +55,10 @@ struct LauncherView: View {
             case .installer: InstallerView(onComplete: model.finishInstallation)
             case .otp:
                 OTPSetupView(username: model.username, save: model.saveOTP)
+            case .koreanOTP:
+                KoreanOTPView(
+                    submit: model.submitKoreanOTP,
+                    cancel: model.cancelKoreanOTP)
             case .rosetta: rosettaSheet
             }
         }
@@ -75,7 +83,7 @@ struct LauncherView: View {
         ) {
             Button("BUTTON_YES") {
                 if let url = model.unvalidatedGamePath {
-                    Settings.gamePath = url
+                    model.useGamePath(url)
                 }
                 model.unvalidatedGamePath = nil
             }
@@ -234,30 +242,70 @@ struct LauncherView: View {
         .xomGlass()
     }
 
+    private func websitePanel(_ website: URL) -> some View {
+        VStack(spacing: 10) {
+            Image(systemName: "newspaper").font(.title2)
+                .foregroundStyle(.secondary)
+            Text("News for this region is published on its official website.")
+                .font(.callout).multilineTextAlignment(.center)
+            Link("Visit the official website", destination: website)
+                .font(.caption)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .xomGlass()
+    }
+
     private var accountPanel: some View {
         VStack(alignment: .leading, spacing: 22) {
             HStack(spacing: 10) {
-                Image(systemName: "person.crop.circle")
-                    .font(.title3).foregroundStyle(XOMStyle.accent)
-                Text("Account").font(.headline)
+                Image(
+                    systemName: model.region.loginServer == nil
+                        ? "folder.circle" : "person.crop.circle"
+                )
+                .font(.title3).foregroundStyle(XOMStyle.accent)
+                Text(model.region.loginServer == nil ? "Game files" : "Account")
+                    .font(.headline)
                 Spacer()
                 if model.phase == .playing {
                     Image(systemName: "gamecontroller.fill")
                         .foregroundStyle(.secondary).help("Game running")
                 }
+                Picker(
+                    "Region",
+                    selection: Binding(
+                        get: { model.region }, set: model.selectRegion)
+                ) {
+                    ForEach(FFXIVRegion.allCases, id: \.self) { region in
+                        Text(region.name).tag(region)
+                    }
+                }
+                .labelsHidden().fixedSize().disabled(model.phase != .ready)
             }
             if model.isBusy {
                 operation
+            } else if let patches = model.gamePatches, !patches.isEmpty {
+                gameUpdate(patches)
             } else {
-                credentials
+                switch model.region {
+                case .global:
+                    credentials(
+                        id: "Square Enix ID", password: "Square Enix Password"
+                    ) { oneTimePassword }
+                case .korea:
+                    credentials(id: "ID", password: "Password") { captcha }
+                case .china:
+                    patchOnly
+                }
             }
             Spacer(minLength: 0)
-            Divider()
-            HStack(spacing: 8) {
-                Image(systemName: "lock.shield").foregroundStyle(.secondary)
-                Text("Your password is stored securely in Keychain.")
-                    .font(.caption2).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+            if model.region.loginServer != nil {
+                Divider()
+                HStack(spacing: 8) {
+                    Image(systemName: "lock.shield").foregroundStyle(.secondary)
+                    Text("Your password is stored securely in Keychain.")
+                        .font(.caption2).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
         .padding(24)
@@ -265,11 +313,63 @@ struct LauncherView: View {
         .xomGlass()
     }
 
-    private var credentials: some View {
+    private func gameUpdate(_ patches: [Patch]) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(model.status).font(.headline)
+            VStack(alignment: .leading, spacing: 7) {
+                Text("Download size").font(.caption).foregroundStyle(.secondary)
+                Text(
+                    ByteCountFormatter.string(
+                        fromByteCount: Patch.totalLength(patches),
+                        countStyle: .file)
+                )
+                .font(.title2.bold())
+            }
+            VStack(alignment: .leading, spacing: 7) {
+                HStack {
+                    Text("Game folder").font(.caption).foregroundStyle(
+                        .secondary)
+                    Spacer()
+                    Button("Choose folder…") { model.selectingGamePath = true }
+                        .controlSize(.small)
+                }
+                Text(Settings.gamePath.path).font(.caption)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Button {
+                model.installGame(patches)
+            } label: {
+                HStack {
+                    Spacer()
+                    Text("Download and install").fontWeight(.semibold)
+                    Image(systemName: "arrow.down")
+                    Spacer()
+                }.padding(.vertical, 8)
+            }
+            .xomPrimaryButton().controlSize(.large)
+            .disabled(model.phase != .ready)
+        }
+    }
+
+    private var patchOnly: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(model.status).font(.headline)
+            Text("XIV on Mac can only install and update the game of this region.")
+                .font(.callout).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Button("Check again") { Task { await model.checkGame() } }
+        }
+    }
+
+    private func credentials<Verification: View>(
+        id: LocalizedStringKey, password: LocalizedStringKey,
+        @ViewBuilder verification: () -> Verification
+    ) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 7) {
                 HStack {
-                    Text("Square Enix ID").font(.caption).foregroundStyle(
+                    Text(id).font(.caption).foregroundStyle(
                         .secondary)
                     Spacer()
                     if !model.accounts.isEmpty {
@@ -289,7 +389,7 @@ struct LauncherView: View {
                         .accessibilityLabel("Saved accounts")
                     }
                 }
-                TextField("Square Enix ID", text: $model.username)
+                TextField(id, text: $model.username)
                     .textContentType(.username).focused(
                         $focusedField, equals: .username
                     )
@@ -300,9 +400,9 @@ struct LauncherView: View {
                         in: RoundedRectangle(cornerRadius: 10))
             }
             VStack(alignment: .leading, spacing: 7) {
-                Text("Square Enix Password").font(.caption).foregroundStyle(
+                Text(password).font(.caption).foregroundStyle(
                     .secondary)
-                SecureField("Square Enix Password", text: $model.password)
+                SecureField(password, text: $model.password)
                     .textContentType(.password).focused(
                         $focusedField, equals: .password
                     )
@@ -312,32 +412,7 @@ struct LauncherView: View {
                         .primary.opacity(0.045),
                         in: RoundedRectangle(cornerRadius: 10))
             }
-            VStack(alignment: .leading, spacing: 7) {
-                HStack {
-                    Text("One-Time Password")
-                    Spacer()
-                    Text("Optional").foregroundStyle(.tertiary)
-                }.font(.caption).foregroundStyle(.secondary)
-                OneTimeCodeField(
-                    text: $model.oneTimePassword, focusedField: $focusedField)
-                    .onSubmit { model.login() }
-            }
-            HStack {
-                Toggle(
-                    "Auto-OTP",
-                    isOn: Binding(
-                        get: { model.automaticOTP },
-                        set: model.toggleAutomaticOTP))
-                Spacer()
-                Toggle(
-                    "Auto-Login",
-                    isOn: Binding(
-                        get: { model.autoLogin },
-                        set: {
-                            model.autoLogin = $0
-                            if $0 { confirmAutoLogin = true }
-                        }))
-            }.font(.caption).toggleStyle(.checkbox)
+            verification()
             Button {
                 model.login()
             } label: {
@@ -355,6 +430,72 @@ struct LauncherView: View {
         .onAppear(perform: focusFirstEmptyField)
     }
 
+    @ViewBuilder private var oneTimePassword: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack {
+                Text("One-Time Password")
+                Spacer()
+                Text("Optional").foregroundStyle(.tertiary)
+            }.font(.caption).foregroundStyle(.secondary)
+            OneTimeCodeField(
+                text: $model.oneTimePassword, focusedField: $focusedField)
+                .onSubmit { model.login() }
+        }
+        HStack {
+            Toggle(
+                "Auto-OTP",
+                isOn: Binding(
+                    get: { model.automaticOTP },
+                    set: model.toggleAutomaticOTP))
+            Spacer()
+            Toggle(
+                "Auto-Login",
+                isOn: Binding(
+                    get: { model.autoLogin },
+                    set: {
+                        model.autoLogin = $0
+                        if $0 { confirmAutoLogin = true }
+                    }))
+        }.font(.caption).toggleStyle(.checkbox)
+    }
+
+    private var captcha: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack {
+                Text("CAPTCHA").font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                Button {
+                    model.loadCaptcha()
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                }
+                .buttonStyle(.borderless).help("New CAPTCHA")
+                .accessibilityLabel("New CAPTCHA")
+                .disabled(model.captcha == .loading)
+            }
+            Group {
+                switch model.captcha {
+                case .loading:
+                    ProgressView().controlSize(.small)
+                case .image(let image):
+                    Image(nsImage: image).resizable().scaledToFit()
+                        .accessibilityLabel("CAPTCHA")
+                case .failed(let message):
+                    Text(message).font(.caption).multilineTextAlignment(.center)
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 60, maxHeight: 60)
+            TextField("Characters in the image", text: $model.captchaCode)
+                .disableAutocorrection(true)
+                .focused($focusedField, equals: .captcha)
+                .onSubmit { model.login() }
+                .textFieldStyle(.plain).padding(11)
+                .background(
+                    .primary.opacity(0.045),
+                    in: RoundedRectangle(cornerRadius: 10))
+        }
+    }
+
     private func focusFirstEmptyField() {
         if model.username.trimmingCharacters(in: .whitespacesAndNewlines)
             .isEmpty
@@ -362,6 +503,8 @@ struct LauncherView: View {
             focusedField = .username
         } else if model.password.isEmpty {
             focusedField = .password
+        } else if model.region == .korea {
+            focusedField = .captcha
         } else if model.oneTimePassword.isEmpty {
             focusedField = .oneTimePassword
         } else {
@@ -458,6 +601,14 @@ struct LauncherView: View {
         LauncherView(model: PreviewContent.launcher())
     }
 
+    #Preview("Korea") {
+        LauncherView(model: PreviewContent.launcher(region: .korea))
+    }
+
+    #Preview("China") {
+        LauncherView(model: PreviewContent.launcher(region: .china))
+    }
+
     #Preview("Starting game") {
         LauncherView(model: PreviewContent.launcher(startingGame: true))
     }
@@ -474,6 +625,10 @@ struct LauncherView: View {
 
     #Preview("Auto-OTP setup") {
         OTPSetupView(username: "WarriorOfLight", save: { _ in })
+    }
+
+    #Preview("Korean one-time password") {
+        KoreanOTPView(submit: { _ in }, cancel: {})
     }
 #endif
 
@@ -924,5 +1079,45 @@ struct OTPSetupView: View {
                 .keyboardShortcut(.defaultAction)
             }
         }.padding(32).frame(width: 500)
+    }
+}
+
+struct KoreanOTPView: View {
+    let submit: (String) async throws -> Void
+    let cancel: () -> Void
+    @State private var oneTimePassword = ""
+    @State private var failure: String?
+    @State private var working = false
+    var body: some View {
+        VStack(alignment: .leading, spacing: 22) {
+            ToolHeader(
+                title: "One-Time Password",
+                subtitle: "Enter the current code of your one-time password app.",
+                symbol: "key.horizontal")
+            TextField("One-Time Password", text: $oneTimePassword)
+                .textContentType(.oneTimeCode).textFieldStyle(.roundedBorder)
+            if let failure { Text(failure).foregroundStyle(.red) }
+            HStack {
+                Button("BUTTON_CANCEL", role: .cancel, action: cancel)
+                Spacer()
+                Button("Login") {
+                    working = true
+                    failure = nil
+                    Task {
+                        do {
+                            try await submit(oneTimePassword)
+                        } catch {
+                            failure = NSLocalizedString(
+                                error.localizedDescription, comment: "")
+                            oneTimePassword = ""
+                        }
+                        working = false
+                    }
+                }
+                .xomPrimaryButton().disabled(oneTimePassword.isEmpty)
+                .keyboardShortcut(.defaultAction)
+            }
+        }.padding(32).frame(width: 500).disabled(working)
+            .interactiveDismissDisabled()
     }
 }

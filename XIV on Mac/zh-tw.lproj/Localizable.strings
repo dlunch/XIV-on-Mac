@@ -541,3 +541,37 @@
 "SETTINGS_PLUGINS_DALAMUD_FETCH_ERROR_GENERIC" = "無法取得分支：%@";
 "SETTINGS_PLUGINS_DALAMUD_ENTER_BETA_KEY_TITLE" = "輸入 Dalamud 測試版金鑰";
 "SETTINGS_PLUGINS_DALAMUD_ENTER_BETA_KEY_INFO" = "貼上金鑰以顯示隱藏分支。";
+
+// Regions
+"Region" = "地區";
+"Global" = "國際服";
+"Korea" = "韓國";
+"China" = "中國";
+"Update available" = "有可用的更新";
+"Game not installed" = "尚未安裝遊戲";
+"Could not check for updates" = "無法檢查更新";
+"The game is up to date" = "遊戲已是最新版本";
+"Check again" = "重新檢查";
+"Download size" = "下載大小";
+"Game folder" = "遊戲資料夾";
+"Download and install" = "下載並安裝";
+"XIV on Mac can only install and update the game of this region." = "XIV on Mac 僅能安裝及更新此地區的遊戲。";
+"News for this region is published on its official website." = "此地區的最新消息發布於官方網站。";
+"Visit the official website" = "前往官方網站";
+"ID" = "帳號";
+"Password" = "密碼";
+"CAPTCHA" = "驗證碼";
+"New CAPTCHA" = "更換驗證碼";
+"Characters in the image" = "圖片中的字元";
+"Enter the current code of your one-time password app." = "請輸入一次性密碼應用程式目前顯示的代碼。";
+"The CAPTCHA was entered incorrectly." = "驗證碼輸入錯誤。";
+"The account is restricted. Please check its status on the official website." = "此帳號受到限制。請至官方網站確認帳號狀態。";
+"The account is still logged in elsewhere. Please try again later." = "此帳號仍在其他地方登入中。請稍後再試。";
+"This account cannot log in from the current IP address." = "此帳號無法從目前的 IP 位址登入。";
+"The one-time password could not be verified." = "無法驗證一次性密碼。";
+"The login session has expired. Please log in again." = "登入工作階段已過期。請重新登入。";
+"The login page could not be read. The service may be under maintenance." = "無法讀取登入頁面。服務可能正在維修。";
+"The Korean service is under maintenance." = "韓國服務正在維修。";
+"The login server returned an unexpected response." = "登入伺服器傳回非預期的回應。";
+"Version files are invalid." = "版本檔案無效。";
+"The patch list points to an unknown server." = "更新程式清單指向未知的伺服器。";

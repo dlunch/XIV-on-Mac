@@ -24,7 +24,9 @@ public struct Patch: Codable {
         case length = "Length"
     }
 
-    static let dir = Util.applicationSupport.appendingPathComponent("patch")
+    static var dir: URL {
+        Settings.region.directory.appendingPathComponent("patch")
+    }
 
     var url: URL {
         URL(string: _url)!
@@ -40,8 +42,9 @@ public struct Patch: Codable {
     }
 
     var repo: FFXIVRepo {
-        FFXIVRepo(rawValue: url.pathComponents[2])
-            ?? (url.pathComponents[1] == "boot" ? .boot : .game)
+        // Chinese paths have an additional component in front.
+        url.pathComponents.lazy.compactMap(FFXIVRepo.init).first
+            ?? (url.pathComponents.contains("boot") ? .boot : .game)
     }
 
     static func totalLength(_ patches: [Patch]) -> Int64 {
@@ -68,13 +71,16 @@ public struct Patch: Codable {
 
     static var bootPatches: [Patch] {
         get throws {
-            let patchesJSON = String(cString: getBootPatches())
-            do {
-                return try JSONDecoder().decode(
-                    [Patch].self, from: patchesJSON.data(using: .utf8)!)
-            } catch {
-                throw XLError.runtimeError(patchesJSON).tryMap
-            }
+            try JSONDecoder().decode(
+                xlResult: getBootPatches(), orThrow: XLError.runtimeError)
+        }
+    }
+
+    /// Korea and China only. Global game patches are part of the login result.
+    static var gamePatches: [Patch] {
+        get throws {
+            try JSONDecoder().decode(
+                xlResult: getGamePatches(), orThrow: XLError.runtimeError)
         }
     }
 

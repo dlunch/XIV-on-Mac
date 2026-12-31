@@ -10,7 +10,11 @@ import KeychainAccess
 import OrderedCollections
 
 public struct LoginCredentials {
-    static let squareServer = "https://secure.square-enix.com"
+    private static var keychain: Keychain? {
+        Settings.region.loginServer.map {
+            Keychain(server: $0, protocolType: .https)
+        }
+    }
     let username: String
     let password: String
     var oneTimePassword: String?
@@ -30,25 +34,18 @@ public struct LoginCredentials {
     }
 
     static func storedLogin(username: String) -> LoginCredentials? {
-        let keychain = Keychain(server: squareServer, protocolType: .https)
-        guard
-            case let storedPassword?? =
-                ((try? keychain.get(username)) as String??)
-        else {
+        guard let storedPassword = try? keychain?.get(username) else {
             return nil
         }
         return LoginCredentials(username: username, password: storedPassword)
     }
 
     static func deleteLogin(username: String) {
-        let keychain = Keychain(server: squareServer, protocolType: .https)
-        keychain[username] = nil
+        keychain?[username] = nil
     }
 
     public func saveLogin() {
-        let keychain = Keychain(
-            server: LoginCredentials.squareServer, protocolType: .https)
-        keychain[username] = password
+        LoginCredentials.keychain?[username] = password
     }
 
     public func deleteLogin() {
@@ -56,8 +53,7 @@ public struct LoginCredentials {
     }
 
     static var accounts: [LoginCredentials] {
-        let keychain = Keychain(server: squareServer, protocolType: .https)
-        return keychain.allKeys().compactMap { storedLogin(username: $0) }
+        (keychain?.allKeys() ?? []).compactMap { storedLogin(username: $0) }
             .filter { !$0.username.contains(" ") }
     }
 }

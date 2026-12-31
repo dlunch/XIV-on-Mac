@@ -9,7 +9,11 @@ import Foundation
 import XIVLauncher
 
 public enum Settings {
+    private static let syncLock = NSLock()
     static func syncToXL() {
+        // Wine.boot syncs in the background, which must not overwrite a newer region with the one it read before.
+        syncLock.lock()
+        defer { syncLock.unlock() }
         let gamePathCString = FileManager.default.fileSystemRepresentation(
             withPath: gamePath.path)
         let gameConfigPathCString = FileManager.default
@@ -24,7 +28,23 @@ public enum Settings {
             acceptLanguage, gamePathCString, gameConfigPathCString,
             language.rawValue, encryptedArguments, freeTrial, platform.rawValue,
             patchDirCString, 0, 0, loadMethod.rawValue, delayMs, autoLogin,
-            Wine.retina)
+            Wine.retina, region.rawValue)
+    }
+
+    private static let regionKey = "Region"
+    static var region: FFXIVRegion {
+        get {
+            FFXIVRegion(
+                rawValue: Util.getSetting(
+                    settingKey: regionKey,
+                    defaultValue: FFXIVRegion.global.rawValue)) ?? .global
+        }
+        set {
+            UserDefaults.standard.set(newValue.rawValue, forKey: regionKey)
+            credentialsCache = nil
+            syncToXL()
+            updateDalamud(dalamudBetaKind, dalamudBetaKey)
+        }
     }
 
     private static let platformKey = "Platform"
@@ -44,9 +64,10 @@ public enum Settings {
         }
     }
 
-    private static let gamePathKey = "GamePath"
-    static let defaultGameLoc = Util.applicationSupport.appendingPathComponent(
-        "ffxiv")
+    private static var gamePathKey: String { "GamePath" + region.settingSuffix }
+    static var defaultGameLoc: URL {
+        region.directory.appendingPathComponent("ffxiv")
+    }
     static var gamePath: URL {
         get {
             URL(
@@ -64,9 +85,12 @@ public enum Settings {
         syncToXL()
     }
 
-    private static let gameConfigPathKey = "GameConfigPath"
-    static let defaultGameConfigLoc = Util.applicationSupport
-        .appendingPathComponent("ffxivConfig")
+    private static var gameConfigPathKey: String {
+        "GameConfigPath" + region.settingSuffix
+    }
+    static var defaultGameConfigLoc: URL {
+        region.directory.appendingPathComponent("ffxivConfig")
+    }
     static var gameConfigPath: URL {
         get {
             URL(
@@ -80,7 +104,7 @@ public enum Settings {
         }
     }
 
-    private static let usernameKey = "Username"
+    private static var usernameKey: String { "Username" + region.settingSuffix }
     private static var credentialsCache: LoginCredentials?
     static var credentials: LoginCredentials? {
         get {

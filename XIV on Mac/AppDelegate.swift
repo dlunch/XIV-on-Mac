@@ -29,11 +29,11 @@ struct XIVOnMacApp: App {
         }
 
         SwiftUI.Settings {
-            SettingsView().tint(XOMStyle.accent)
+            SettingsView(launcher: delegate.launcher).tint(XOMStyle.accent)
         }
         .windowResizability(.contentMinSize)
         Window("FIRSTAID_WINDOW_TITLE", id: "first-aid") {
-            FirstAidView().tint(XOMStyle.accent)
+            FirstAidView(launcher: delegate.launcher).tint(XOMStyle.accent)
         }
         .defaultSize(width: 780, height: 780)
         Window("BENCHMARK_WINDOW_TITLE", id: "benchmark") {
@@ -203,10 +203,12 @@ struct LauncherCommands: Commands {
                 model.selectingGamePath = true
             }.keyboardShortcut("o", modifiers: [.command, .shift]).disabled(
                 model.isBusy)
-            Button("Repair Game Files") {
-                openWindow(id: "launcher")
-                model.login(repair: true)
-            }.keyboardShortcut("r").disabled(!model.canLogin)
+            if model.region.hasRepair {
+                Button("Repair Game Files") {
+                    openWindow(id: "launcher")
+                    model.login(repair: true)
+                }.keyboardShortcut("r").disabled(!model.canLogin)
+            }
             Divider()
             Button("Run Benchmark") { openWindow(id: "benchmark") }
         }
