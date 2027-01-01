@@ -436,6 +436,11 @@ final class LauncherModel: ObservableObject {
             )
         }
         if otpRequired {
+            if let account = KoreanOTPAccount.stored(username: username),
+                (try? await submitKoreanOTP(account.token())) != nil
+            {
+                return
+            }
             sheet = .koreanOTP
         } else {
             await startKoreanGame()

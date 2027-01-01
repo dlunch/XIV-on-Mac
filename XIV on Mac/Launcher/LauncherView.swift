@@ -57,6 +57,7 @@ struct LauncherView: View {
                 OTPSetupView(username: model.username, save: model.saveOTP)
             case .koreanOTP:
                 KoreanOTPView(
+                    username: model.username,
                     submit: model.submitKoreanOTP,
                     cancel: model.cancelKoreanOTP)
             case .rosetta: rosettaSheet
@@ -628,7 +629,8 @@ struct LauncherView: View {
     }
 
     #Preview("Korean one-time password") {
-        KoreanOTPView(submit: { _ in }, cancel: {})
+        KoreanOTPView(
+            username: "WarriorOfLight", submit: { _ in }, cancel: {})
     }
 #endif
 
@@ -1083,9 +1085,19 @@ struct OTPSetupView: View {
 }
 
 struct KoreanOTPView: View {
+    let username: String
     let submit: (String) async throws -> Void
     let cancel: () -> Void
     @State private var oneTimePassword = ""
+    @State private var oid = ""
+    @State private var seed = ""
+    /// Generates the codes from now on when it is filled in.
+    private var account: KoreanOTPAccount? {
+        guard let oid = UInt64(oid), let seed = Data(base64Encoded: seed),
+            !seed.isEmpty
+        else { return nil }
+        return KoreanOTPAccount(oid: oid, seed: seed)
+    }
     @State private var failure: String?
     @State private var working = false
     var body: some View {
@@ -1096,6 +1108,11 @@ struct KoreanOTPView: View {
                 symbol: "key.horizontal")
             TextField("One-Time Password", text: $oneTimePassword)
                 .textContentType(.oneTimeCode).textFieldStyle(.roundedBorder)
+            DisclosureGroup("Generate the code automatically") {
+                TextField("OID", text: $oid).textFieldStyle(.roundedBorder)
+                SecureField("Seed (Base64)", text: $seed).textFieldStyle(
+                    .roundedBorder)
+            }
             if let failure { Text(failure).foregroundStyle(.red) }
             HStack {
                 Button("BUTTON_CANCEL", role: .cancel, action: cancel)
@@ -1103,9 +1120,11 @@ struct KoreanOTPView: View {
                 Button("Login") {
                     working = true
                     failure = nil
-                    Task {
+                    Task { [account] in
                         do {
-                            try await submit(oneTimePassword)
+                            try await submit(
+                                account?.token() ?? oneTimePassword)
+                            account?.store(username: username)
                         } catch {
                             failure = NSLocalizedString(
                                 error.localizedDescription, comment: "")
@@ -1114,7 +1133,9 @@ struct KoreanOTPView: View {
                         working = false
                     }
                 }
-                .xomPrimaryButton().disabled(oneTimePassword.isEmpty)
+                .xomPrimaryButton().disabled(
+                    oneTimePassword.isEmpty && account == nil
+                )
                 .keyboardShortcut(.defaultAction)
             }
         }.padding(32).frame(width: 500).disabled(working)
