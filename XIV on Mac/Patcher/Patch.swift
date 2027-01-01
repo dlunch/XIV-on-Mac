@@ -25,7 +25,7 @@ public struct Patch: Codable {
     }
 
     static var dir: URL {
-        Settings.region.directory.appendingPathComponent("patch")
+        Util.applicationSupport.appendingPathComponent("patch")
     }
 
     var url: URL {

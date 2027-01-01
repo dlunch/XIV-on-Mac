@@ -71,15 +71,15 @@ public enum FFXIVRegion: UInt8, CaseIterable {
         }
     }
 
-    /// Holds the game, its settings and its patches. XIVLauncher keeps the Korean Dalamud in the same place.
-    var directory: URL {
+    /// The regions share everything in the application support directory except the game itself.
+    var defaultGameDirectory: URL {
         switch self {
         case .global:
-            return Util.applicationSupport
+            return Util.applicationSupport.appendingPathComponent("ffxiv")
         case .korea:
-            return Util.applicationSupport.appendingPathComponent("korea")
+            return Util.applicationSupport.appendingPathComponent("ffxivKorea")
         case .china:
-            return Util.applicationSupport.appendingPathComponent("china")
+            return Util.applicationSupport.appendingPathComponent("ffxivChina")
         }
     }
 

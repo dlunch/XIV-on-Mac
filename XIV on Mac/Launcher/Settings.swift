@@ -66,7 +66,7 @@ public enum Settings {
 
     private static var gamePathKey: String { "GamePath" + region.settingSuffix }
     static var defaultGameLoc: URL {
-        region.directory.appendingPathComponent("ffxiv")
+        region.defaultGameDirectory
     }
     static var gamePath: URL {
         get {
@@ -85,11 +85,9 @@ public enum Settings {
         syncToXL()
     }
 
-    private static var gameConfigPathKey: String {
-        "GameConfigPath" + region.settingSuffix
-    }
+    private static let gameConfigPathKey = "GameConfigPath"
     static var defaultGameConfigLoc: URL {
-        region.directory.appendingPathComponent("ffxivConfig")
+        Util.applicationSupport.appendingPathComponent("ffxivConfig")
     }
     static var gameConfigPath: URL {
         get {
